@@ -12,11 +12,15 @@ public class usuarioModel {
     @Column(nullable = false, unique = true)
     private String email;
 
+    private String plano;
+
+
     public usuarioModel(){}
 
-    public usuarioModel(Long id, String email) {
+    public usuarioModel(Long id, String email, String plano) {
         this.id = id;
         this.email = email;
+        this.plano = plano;
     }
 
     public Long getId() {
@@ -29,6 +33,14 @@ public class usuarioModel {
 
     public String getEmail() {
         return email;
+    }
+
+    public String getPlano() {
+        return plano;
+    }
+
+    public void setPlano(String plano) {
+        this.plano = plano;
     }
 
     public void setEmail(String email) {

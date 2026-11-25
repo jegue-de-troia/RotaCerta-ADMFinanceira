@@ -206,3 +206,138 @@ body.login-page img {
     height: auto;
     margin-bottom: 20px;
 }
+
+/* ===== PAINEL COM MENU LATERAL ===== */
+body.painel-page {
+    display: flex;            /* coloca o menu e o conteúdo lado a lado */
+    min-height: 100vh;
+}
+
+.menu-lateral {
+    width: 230px;
+    background-color: var(--cinza);
+    border-right: 3px solid var(--amarelo);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.menu-lateral h1 {
+    color: var(--amarelo);
+    font-size: 26px;
+    margin: 0;
+}
+
+.menu-lateral p {
+    color: var(--cinza-texto);
+    font-size: 13px;
+    word-break: break-all;
+    margin: 0 0 15px;
+}
+
+/* botões e link do menu com a mesma aparência */
+.menu-item {
+    display: block;
+    width: 100%;
+    background-color: transparent;
+    color: var(--branco);
+    border: 1px solid #333333;
+    padding: 12px 18px;
+    text-align: left;
+    text-decoration: none;
+    font-size: 14px;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+.menu-item:hover {
+    background-color: #2a2a2a;
+}
+
+.menu-item.ativo {                 /* a aba que está aberta */
+    background-color: var(--amarelo);
+    color: var(--preto);
+    font-weight: bold;
+}
+
+.conteudo {
+    flex: 1;                       /* ocupa todo o resto da largura */
+    padding: 25px;
+    max-width: 950px;
+}
+
+.escondida {
+    display: none;                 /* é isso que "esconde" a aba */
+}
+
+/* tabela de gastos */
+.tabela-gastos input,
+.tabela-gastos select {
+    margin-bottom: 0;
+}
+
+table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+th, td { border: 1px solid #555555; padding: 8px; text-align: left; }
+th { color: var(--amarelo); }
+
+/* celular: menu vira uma faixa no topo */
+@media (max-width: 700px) {
+    body.painel-page { flex-direction: column; }
+    .menu-lateral { width: 100%; }
+}
+
+/* barras do apoio à decisão */
+.barra {
+    background-color: #333333;
+    border-radius: 5px;
+    height: 10px;
+    margin-bottom: 12px;
+}
+
+.barra div {
+    background-color: var(--amarelo);
+    height: 100%;
+    border-radius: 5px;
+}
+
+/* link que parece botão (CRIAR CONTA / VOLTAR) */
+.link-botao {
+    flex: 1;
+    display: block;
+    text-align: center;
+    text-decoration: none;
+    padding: 12px 18px;
+    border: 1px solid var(--amarelo);
+    border-radius: 5px;
+    color: var(--amarelo);
+    font-weight: bold;
+}
+
+.link-botao:hover {
+    background-color: var(--amarelo);
+    color: var(--preto);
+}
+
+/* checkbox dentro do formulário (a regra geral de "form input" deixaria ele gigante) */
+form input[type="checkbox"] {
+    width: auto;
+    margin: 0 8px 0 0;
+}
+
+form label small, form small {
+    display: block;
+    color: var(--cinza-texto);
+    margin-bottom: 6px;
+}
+
+details {
+    margin-bottom: 15px;
+}
+
+details summary {
+    cursor: pointer;
+    color: var(--amarelo);
+    margin-bottom: 10px;
+}
+

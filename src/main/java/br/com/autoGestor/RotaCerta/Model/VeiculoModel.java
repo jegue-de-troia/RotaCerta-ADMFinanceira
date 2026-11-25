@@ -19,10 +19,14 @@ public class VeiculoModel {
     private Combustivel combustivel;
     private Integer quilometragem;
     private String estadoUF;
+    private String tipo;          // "CARRO" ou "MOTO"
+    private Integer potenciaCv;   // carros
+    private Integer cilindradas;  // motos
 
-    public VeiculoModel(Long id, Long usuarioId, String marca, String modelo, Integer anoFabricacao, Integer anoModelo,
-                        String versao, String motorizacao, Combustivel combustivel, Integer quilometragem,
-                        String estadoUF) {
+    public VeiculoModel(Long id, Long usuarioId, String marca, String modelo, Integer anoFabricacao,
+                        Integer anoModelo, String versao, String motorizacao, Combustivel combustivel,
+                        Integer quilometragem, String estadoUF, String tipo, Integer potenciaCv,
+                        Integer cilindradas) {
         this.id = id;
         this.usuarioId = usuarioId;
         this.marca = marca;
@@ -34,6 +38,9 @@ public class VeiculoModel {
         this.combustivel = combustivel;
         this.quilometragem = quilometragem;
         this.estadoUF = estadoUF;
+        this.tipo = tipo;
+        this.potenciaCv = potenciaCv;
+        this.cilindradas = cilindradas;
     }
 
     public VeiculoModel() {
@@ -61,6 +68,30 @@ public class VeiculoModel {
 
     public String getModelo() {
         return modelo;
+    }
+
+    public String getTipo() {
+        return tipo;
+    }
+
+    public void setTipo(String tipo) {
+        this.tipo = tipo;
+    }
+
+    public Integer getPotenciaCv() {
+        return potenciaCv;
+    }
+
+    public void setPotenciaCv(Integer potenciaCv) {
+        this.potenciaCv = potenciaCv;
+    }
+
+    public Integer getCilindradas() {
+        return cilindradas;
+    }
+
+    public void setCilindradas(Integer cilindradas) {
+        this.cilindradas = cilindradas;
     }
 
     public void setModelo(String modelo) {

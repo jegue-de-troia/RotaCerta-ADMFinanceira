@@ -2,35 +2,162 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
-    <meta http-equiv="X-UA-Compatible" content="ie=edge">
-    <title>RotaCerta</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RotaCerta - Painel</title>
 
-    <script src="js/Veiculos.js"></script>
+    <link rel="stylesheet" href="css/style.css">
+    <!-- A ORDEM importa: Veiculos.js define API, usuarioId e esc(), que o painel.js usa -->
+    <script src="js/Veiculos.js" defer></script>
+    <script src="js/painel.js" defer></script>
 </head>
 
-<body>
-    <div class="Card1">
-        <h2>Meus Veículos</h2>
+<body class="painel-page">
 
+<aside class="menu-lateral">
+    <h1>RotaCerta</h1>
+    <p id="usuarioLogado"></p>
+    <p id="planoLogado" class="selo-plano"></p>
+
+    <button type="button" class="menu-item ativo" data-aba="abaMensuracao">Mensurar gastos</button>
+    <button type="button" class="menu-item" data-aba="abaCadastro">Cadastrar novo veículo</button>
+    <button type="button" class="menu-item" data-aba="abaVeiculos">Veículos cadastrados</button>
+    <button type="button" class="menu-item" id="sairButton">Sair</button>
+</aside>
+
+<div class="conteudo">
+
+    <!-- ABA 1: MENSURAR GASTOS -->
+    <section id="abaMensuracao" class="aba">
+        <h2>Mensurar gastos</h2>
+
+        <p id="avisoSemVeiculo" class="escondida">
+            Você ainda não tem veículos. Use "Cadastrar novo veículo" no menu ao lado.
+        </p>
+
+        <form id="formMensuracao">
+            <label for="selectVeiculo">Veículo</label>
+            <select id="selectVeiculo" required></select>
+
+            <h3>Seus gastos</h3>
+            <p><small>Informe o que você realmente gasta. Não inclua IPVA nem licenciamento (o sistema calcula).
+                Em "Revisões e manutenção", use revisões e trocas de rotina.</small></p>
+
+            <table class="tabela-gastos">
+                <thead><tr><th>Gasto</th><th>Valor (R$)</th><th>Período</th></tr></thead>
+                <tbody id="corpoGastos"></tbody>
+            </table>
+
+            <label for="kmPorMes">Km rodados por mês</label>
+            <input type="number" id="kmPorMes" min="0" value="0">
+
+            <!-- SÓ PREMIUM: o JavaScript esconde este bloco no plano gratuito -->
+            <div id="camposPremium">
+                <label>
+                    <input type="checkbox" id="manutencaoJaInclui">
+                    Meus gastos de manutenção já incluem consertos de defeitos (não somar os problemas crônicos)
+                </label>
+
+                <h3>Para avaliar se vale a pena</h3>
+
+                <label for="ufAvaliacao">Estado onde o veículo é emplacado</label>
+                <select id="ufAvaliacao">
+                    <option value="PE">Pernambuco (PE)</option>
+                    <option value="CE">Ceará (CE)</option>
+                </select>
+
+                <label for="valorVeiculo">Valor do veículo (R$, tabela FIPE)</label>
+                <input type="number" id="valorVeiculo" min="1" step="0.01">
+
+                <label for="depreciacaoAnual">Perda de valor em 1 ano (R$), opcional</label>
+                <small>Valor FIPE de 12 meses atrás menos o de hoje. Deixe 0 para não incluir.</small>
+                <input type="number" id="depreciacaoAnual" min="0" step="0.01" value="0">
+
+                <label for="custoAlternativa">Custo mensal de uma alternativa (R$), opcional</label>
+                <small>Por exemplo: transporte por aplicativo ou a parcela de outro veículo.</small>
+                <input type="number" id="custoAlternativa" min="0" step="0.01" value="0">
+            </div>
+
+            <button type="submit">Calcular</button>
+        </form>
+        </form>
+
+        <div id="resultadoGastos"></div>
+        <div id="resultadoAvaliacao"></div>
+        <div id="apoioDecisao"></div>
+        <div id="avisoPremium"></div>
+    </section>
+
+    <!-- ABA 2: CADASTRAR NOVO VEÍCULO -->
+    <section id="abaCadastro" class="aba escondida">
+        <h2>Cadastrar novo veículo</h2>
+
+        <form id="formVeiculo">
+            <label for="tipo">Tipo</label>
+            <select id="tipo" name="tipo" required>
+                <option value="CARRO">Carro</option>
+                <option value="MOTO">Moto</option>
+            </select>
+
+            <label for="marca">Marca</label>
+            <input type="text" id="marca" name="marca" required>
+
+            <label for="modelo">Modelo</label>
+            <input type="text" id="modelo" name="modelo" required>
+
+            <label for="anoFabricacao">Ano de fabricação</label>
+            <input type="number" id="anoFabricacao" name="anoFabricacao" min="1950" required>
+
+            <label for="anoModelo">Ano do modelo</label>
+            <input type="number" id="anoModelo" name="anoModelo" min="1950" required>
+
+            <label for="versao">Versão</label>
+            <input type="text" id="versao" name="versao" required>
+
+            <label for="motorizacao">Motorização</label>
+            <input type="text" id="motorizacao" name="motorizacao" required>
+
+            <div id="campoPotencia">
+                <label for="potenciaCv">Potência do motor (cv), veja na ficha técnica</label>
+                <input type="number" id="potenciaCv" min="30" max="1000" required>
+            </div>
+
+            <div id="campoCilindradas" class="escondida">
+                <label for="cilindradas">Cilindradas (cc)</label>
+                <input type="number" id="cilindradas" min="50" max="2000">
+            </div>
+
+            <label for="combustivel">Combustível</label>
+            <select id="combustivel" name="combustivel" required>
+                <option value="">Selecione</option>
+                <option value="GASOLINA">Gasolina</option>
+                <option value="DIESEL">Diesel</option>
+                <option value="FLEX">Flex</option>
+                <option value="ALCOOL">Álcool</option>
+                <option value="ELETRICO">Elétrico</option>
+                <option value="GNV">GNV</option>
+            </select>
+
+            <label for="quilometragem">Quilometragem</label>
+            <input type="number" id="quilometragem" name="quilometragem" min="0" required>
+
+            <label for="estadoUF">Estado</label>
+            <select id="estadoUF" name="estadoUF" required>
+                <option value="PE">Pernambuco (PE)</option>
+                <option value="CE">Ceará (CE)</option>
+            </select>
+
+            <button type="submit">Cadastrar veículo</button>
+        </form>
+        <p id="mensagem"></p>
+    </section>
+
+    <!-- ABA 3: VEÍCULOS CADASTRADOS -->
+    <section id="abaVeiculos" class="aba escondida">
+        <h2>Veículos cadastrados</h2>
+        <button type="button" id="atualizarButton">Atualizar lista</button>
         <div id="listaVeiculos"></div>
-    </div>
+    </section>
 
-    <div class="Card2">
-
-
-    </div>
-
-    <div class=Card3>
-
-
-    </div>
-
-    <div class="Card4">
-
-    </div>
-
-
+</div>
 </body>
 </html>
