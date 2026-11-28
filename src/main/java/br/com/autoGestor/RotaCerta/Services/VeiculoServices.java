@@ -6,6 +6,7 @@ import br.com.autoGestor.RotaCerta.Repository.usuarioRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
+import br.com.autoGestor.RotaCerta.Model.usuarioModel;
 
 import java.time.Year;
 import java.util.List;
@@ -74,13 +75,35 @@ public class VeiculoServices {
     }
 
     public VeiculoModel cadastrarVeiculo(VeiculoModel veiculosmodel) {
-        veiculosmodel.setId(null); // garante que sempre é um cadastro novo
 
-        if (veiculosmodel.getUsuarioId() == null
-                || !usuariorepository.existsById(veiculosmodel.getUsuarioId())) {
+        veiculosmodel.setId(null);
+
+        if (veiculosmodel.getUsuarioId() == null) {
             throw erro("Usuário inválido");
         }
+
+        usuarioModel usuario = usuariorepository.findById(veiculosmodel.getUsuarioId())
+                .orElseThrow(() -> erro("Usuário não encontrado"));
+
+        // Verifica o plano do usuário
+        boolean premium = "PREMIUM".equals(usuario.getPlano());
+
+        // Define o limite de veículos
+        // Somente usuários FREE possuem limite de veículos
+        if (!premium) {
+
+            long quantidade = veiculorepository.countByUsuarioId(usuario.getId());
+
+            if (quantidade >= 2) {
+                throw new ResponseStatusException(
+                        HttpStatus.FORBIDDEN,
+                        "O plano gratuito permite cadastrar apenas 2 veículos."
+                );
+            }
+        }
+
         validar(veiculosmodel);
+
         return veiculorepository.save(veiculosmodel);
     }
 

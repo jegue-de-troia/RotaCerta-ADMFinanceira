@@ -7,4 +7,5 @@ import java.util.List;
 
 public interface VeiculoRepository extends JpaRepository<VeiculoModel, Long> {
     List<VeiculoModel> findByUsuarioId(Long usuarioId);
+    long countByUsuarioId(Long usuarioId);
 }

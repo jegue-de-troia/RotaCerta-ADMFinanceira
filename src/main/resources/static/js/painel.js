@@ -1,7 +1,27 @@
+console.log("painel.js v2 carregado");
+
 // =====================================================
 // painel.js: menu, cadastro (tipo), mensuração e apoio à decisão
-// Usa API, usuarioId, esc() e chaveDados(), do Veiculos.js (carregado antes)
+// Usa API, usuarioId, ehPremium, esc() e chaveDados(), do Veiculos.js (carregado antes)
 // =====================================================
+
+// ---------- AUTO-DIAGNÓSTICO: confere se o painel.html tem os ids usados aqui ----------
+const IDS_OBRIGATORIOS = [
+    "corpoGastos", "selectVeiculo", "ufAvaliacao", "resultadoGastos",
+    "resultadoAvaliacao", "apoioDecisao", "usuarioLogado", "valorVeiculo", "kmPorMes",
+    "depreciacaoAnual", "custoAlternativa", "manutencaoJaInclui", "estConsumo", "estPreco",
+    "estimarCombustivel", "avisoEstimativa", "formMensuracao", "avisoSemVeiculo", "tipo",
+    "campoPotencia", "campoCilindradas", "potenciaCv", "cilindradas", "sairButton"
+];
+const idsFaltando = IDS_OBRIGATORIOS.filter(function (id) { return !document.getElementById(id); });
+if (idsFaltando.length > 0) {
+    console.error("Faltam estes ids no painel.html: " + idsFaltando.join(", "));
+    alert("Faltam estes ids no painel.html: " + idsFaltando.join(", "));
+}
+if (!document.querySelector('#formMensuracao button[type="submit"]')) {
+    console.error("O botão Calcular não está dentro do <form id=\"formMensuracao\">.");
+    alert("O botão Calcular precisa estar DENTRO do <form id=\"formMensuracao\"> no painel.html.");
+}
 
 // ---------- tabela de gastos: linhas geradas aqui ----------
 const GASTOS = [
@@ -13,7 +33,6 @@ const GASTOS = [
 ];
 
 const corpoGastos = document.getElementById("corpoGastos");
-const avisoPremium = document.getElementById("avisoPremium");
 
 GASTOS.forEach(function (g) {
     const tr = document.createElement("tr");
@@ -40,10 +59,39 @@ const apoioDecisao = document.getElementById("apoioDecisao");
 const linhasGastos = document.querySelectorAll("#corpoGastos tr");
 const UFS = ["PE", "CE"];
 
+// se o painel.html não tem a div do convite Premium, cria uma
+let avisoPremium = document.getElementById("avisoPremium");
+if (!avisoPremium) {
+    avisoPremium = document.createElement("div");
+    avisoPremium.id = "avisoPremium";
+    (document.getElementById("abaMensuracao") || document.body).appendChild(avisoPremium);
+}
+
 let veiculos = [];
 
 document.getElementById("usuarioLogado").textContent =
     localStorage.getItem("usuarioEmail") || "";
+
+// ---------- PLANO (gratuito x Premium) ----------
+const rotuloPlano = document.getElementById("planoLogado");
+if (rotuloPlano) rotuloPlano.textContent = ehPremium ? "Plano Premium" : "Plano Gratuito";
+
+const camposPremium = document.getElementById("camposPremium");
+if (camposPremium) camposPremium.classList.toggle("escondida", !ehPremium);
+
+function htmlConvitePremium() {
+    return `
+        <div class="convite-premium">
+            <h3>Quer saber se vale a pena manter este veículo?</h3>
+            <p>No plano Premium você tem:</p>
+            <ul>
+                <li>IPVA e licenciamento calculados por estado (PE e CE)</li>
+                <li>Problemas crônicos do modelo e o custo esperado por ano</li>
+                <li>Comparação com a faixa típica de mercado e entre estados</li>
+                <li>Comparação com uma alternativa e recomendações</li>
+            </ul>
+        </div>`;
+}
 
 // ---------- MENU: trocar de aba ----------
 document.querySelectorAll(".menu-item[data-aba]").forEach(function (botao) {
@@ -69,6 +117,7 @@ document.querySelectorAll(".menu-item[data-aba]").forEach(function (botao) {
 document.getElementById("sairButton").addEventListener("click", function () {
     localStorage.removeItem("usuarioId");
     localStorage.removeItem("usuarioEmail");
+    localStorage.removeItem("usuarioPlano");
     window.location.href = "Login.html";
 });
 
@@ -77,7 +126,6 @@ function ajustarCamposTipo() {
     const moto = document.getElementById("tipo").value === "MOTO";
     document.getElementById("campoPotencia").classList.toggle("escondida", moto);
     document.getElementById("campoCilindradas").classList.toggle("escondida", !moto);
-    // campo escondido não pode ser "required", senão o formulário trava
     document.getElementById("potenciaCv").required = !moto;
     document.getElementById("cilindradas").required = moto;
 }
@@ -195,6 +243,7 @@ document.getElementById("estimarCombustivel").addEventListener("click", function
 // ---------- CALCULAR ----------
 async function buscarAvaliacao(uf, anual) {
     const parametros = new URLSearchParams({
+        usuarioId: usuarioId,
         uf: uf,
         valorVeiculo: document.getElementById("valorVeiculo").value,
         gastosAnuais: anual,
@@ -203,27 +252,30 @@ async function buscarAvaliacao(uf, anual) {
         incluirProblemas: !document.getElementById("manutencaoJaInclui").checked
     });
     const resposta = await fetch(`${API}/${selectVeiculo.value}/avaliacao?${parametros}`);
+    if (resposta.status === 403) return { bloqueado: true };   // sem permissão (não é Premium)
     if (!resposta.ok) return null;
     return resposta.json();
 }
 
-document.getElementById("formMensuracao").addEventListener("submit", async function (evt) {
-    evt.preventDefault();
+const formMensuracao = document.getElementById("formMensuracao");
+formMensuracao.noValidate = true;   // a validação é feita no código, para nada travar em silêncio
 
+async function calcularMensuracao() {
     if (!selectVeiculo.value) {
-        alert("Cadastre um veículo primeiro.");
+        resultadoGastos.innerHTML = "<p style='color:red'>Cadastre um veículo primeiro.</p>";
         return;
     }
 
     // 1) converte cada gasto para valor ANUAL (valor x 52, 12 ou 1) e soma
     let anual = 0;
     linhasGastos.forEach(function (linha) {
-        const valor = Number(linha.querySelector("input").value) || 0;
+        const valor = Math.max(0, Number(linha.querySelector("input").value) || 0);
         const vezesPorAno = Number(linha.querySelector("select").value);
         anual += valor * vezesPorAno;
     });
     salvarDados();
 
+    // totais: valem para qualquer plano
     resultadoGastos.innerHTML = `
         <h3>Seus gastos</h3>
         <table>
@@ -233,20 +285,66 @@ document.getElementById("formMensuracao").addEventListener("submit", async funct
             <tr><td>Anual</td><td>${moeda(anual)}</td></tr>
         </table>`;
 
-    // 2) avalia nos dois estados ao mesmo tempo
-    const respostas = await Promise.all(UFS.map(function (uf) { return buscarAvaliacao(uf, anual); }));
+    const kmInformado = Number(document.getElementById("kmPorMes").value) || 0;
+    if (kmInformado > 0) {
+        resultadoGastos.innerHTML +=
+            `<p>Custo por km: <strong>${moeda(anual / 12 / kmInformado)}</strong></p>`;
+    }
+
+    // plano gratuito: termina aqui
+    if (!ehPremium) {
+        resultadoAvaliacao.innerHTML = "";
+        apoioDecisao.innerHTML = "";
+        avisoPremium.innerHTML = htmlConvitePremium();
+        return;
+    }
+
+    // Premium: o valor do veículo é obrigatório
+    const valorVeiculo = Number(document.getElementById("valorVeiculo").value);
+    if (!(valorVeiculo > 0)) {
+        resultadoAvaliacao.innerHTML =
+            "<p style='color:red'>Para a avaliação, informe o valor do veículo (tabela FIPE).</p>";
+        apoioDecisao.innerHTML = "";
+        avisoPremium.innerHTML = "";
+        return;
+    }
+
+    // Premium: avalia PE e CE ao mesmo tempo
+    const respostas = await Promise.all(UFS.map(function (uf) {
+        return buscarAvaliacao(uf, anual);
+    }));
     const porUf = {};
     UFS.forEach(function (uf, i) { porUf[uf] = respostas[i]; });
 
+    if (respostas.some(function (r) { return r && r.bloqueado; })) {
+        resultadoAvaliacao.innerHTML = "";
+        apoioDecisao.innerHTML = "";
+        avisoPremium.innerHTML = htmlConvitePremium();
+        return;
+    }
+
     const a = porUf[ufAvaliacao.value];
     if (!a) {
-        resultadoAvaliacao.innerHTML = "<p>Não foi possível avaliar. Confira o valor do veículo e o estado.</p>";
+        resultadoAvaliacao.innerHTML =
+            "<p style='color:red'>Não foi possível avaliar. Confira o valor do veículo e o estado.</p>";
         apoioDecisao.innerHTML = "";
         return;
     }
 
+    avisoPremium.innerHTML = "";
     resultadoAvaliacao.innerHTML = montarResultado(a);
     apoioDecisao.innerHTML = montarApoio(a, porUf);
+}
+
+formMensuracao.addEventListener("submit", async function (evt) {
+    evt.preventDefault();
+    try {
+        await calcularMensuracao();
+    } catch (erro) {
+        console.error(erro);
+        resultadoGastos.innerHTML =
+            `<p style="color:red">Não foi possível calcular: ${esc(erro.message)}</p>`;
+    }
 });
 
 function rotuloPosicao(a) {

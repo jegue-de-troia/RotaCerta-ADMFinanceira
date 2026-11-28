@@ -102,8 +102,7 @@ async function listarVeiculos() {
             <p>Combustível: ${esc(v.combustivel)}</p>
             <p>Quilometragem: ${esc(v.quilometragem)} km</p>
             <p>Estado: ${esc(v.estadoUF)}</p>
-            <button onclick="deletarVeiculo(${Number(v.id)})">Excluir</button>
-            <button onclick="verProblemas(${Number(v.id)})">Problemas crônicos</button>
+            ${botaoProblemas}
             <div id="problemas-${Number(v.id)}"></div>
             <hr>
         `;
